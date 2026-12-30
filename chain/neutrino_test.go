@@ -1,11 +1,15 @@
 package chain
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
+	"github.com/gcash/bchd/chaincfg"
+	"github.com/gcash/bchutil"
 	"github.com/gcash/neutrino"
 )
 
@@ -105,4 +109,70 @@ func TestForwardFilterRollbacks(t *testing.T) {
 		t.Fatal("the subscription wasn't ended once the client stopped")
 	}
 	s.wg.Wait()
+}
+
+// TestMempoolAskerMerges checks that the requests for the filter of the whole
+// mempool that come before the gap after the last one ends are merged into one
+// at its end, as a payment can have the wallet take up addresses in several
+// calls, and that a request after a gap without any is asked for at once.
+func TestMempoolAskerMerges(t *testing.T) {
+	var asked [][]bchutil.Address
+	m := &mempoolAsker{gap: time.Hour, ask: func(addrs []bchutil.Address) {
+		asked = append(asked, addrs)
+	}}
+	addrs := make([]bchutil.Address, 4)
+	for i := range addrs {
+		addr, err := bchutil.NewAddressPubKeyHash(
+			bytes.Repeat([]byte{byte(i)}, 20), &chaincfg.SimNetParams,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		addrs[i] = addr
+	}
+
+	m.request(addrs[:1])
+	m.request(addrs[1:2])
+	m.request(addrs[2:3])
+	if !reflect.DeepEqual(asked, [][]bchutil.Address{addrs[:1]}) {
+		t.Fatalf("asked for %v before the gap ended, want only the "+
+			"first request", asked)
+	}
+
+	// The end of the gap, as its timer has it.
+	m.askPending()
+	if !reflect.DeepEqual(asked, [][]bchutil.Address{addrs[:1], addrs[1:3]}) {
+		t.Fatalf("asked for %v at the end of the gap, want the two "+
+			"requests that waited together", asked)
+	}
+
+	// The end of the next gap, which had no request.
+	m.askPending()
+	m.request(addrs[3:])
+	if !reflect.DeepEqual(asked, [][]bchutil.Address{addrs[:1], addrs[1:3], addrs[3:]}) {
+		t.Fatalf("asked for %v, want a request after a gap without "+
+			"any asked for at once", asked)
+	}
+}
+
+// TestMempoolAskerStop checks that the addresses that wait for the end of a
+// gap aren't asked for once the asker has stopped, as the client stops it.
+func TestMempoolAskerStop(t *testing.T) {
+	asked := make(chan []bchutil.Address, 2)
+	m := &mempoolAsker{gap: 20 * time.Millisecond, ask: func(addrs []bchutil.Address) {
+		asked <- addrs
+	}}
+	addr, err := bchutil.NewAddressPubKeyHash(make([]byte, 20), &chaincfg.SimNetParams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.request([]bchutil.Address{addr})
+	m.request([]bchutil.Address{addr})
+	<-asked
+	m.stop()
+	select {
+	case addrs := <-asked:
+		t.Fatalf("asked for %v after the asker stopped", addrs)
+	case <-time.After(100 * time.Millisecond):
+	}
 }

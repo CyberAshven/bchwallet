@@ -1,5 +1,5 @@
-github.com/CyberAshven/neutrino v0.0.0-20261230073631-6e83676d5f5f h1:KN+RvO40z5Ds0iAnHlaCh6SEaBvJ1kxXeLfcBjevQcg=
-github.com/CyberAshven/neutrino v0.0.0-20261230073631-6e83676d5f5f/go.mod h1:NHlaMbcpwNKmVx3tfoOy6O81O0AJ1MKJH29mfCHU5aY=
+github.com/CyberAshven/neutrino v0.0.0-20261230225707-8c01bb8ba4af h1:3Und/iNaBnuOpR5NfzI8p6E+yGkjsyfakdteOU1LXtw=
+github.com/CyberAshven/neutrino v0.0.0-20261230225707-8c01bb8ba4af/go.mod h1:NHlaMbcpwNKmVx3tfoOy6O81O0AJ1MKJH29mfCHU5aY=
 github.com/aead/siphash v1.0.1 h1:FwHfE/T45KPKYuuSAKyyvE+oPWcaQ+CUmFW0bPlM+kg=
 github.com/aead/siphash v1.0.1/go.mod h1:Nywa3cDsYNNK3gaciGTWPwHt0wlpNV15vwmswBAUSII=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=

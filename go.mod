@@ -69,4 +69,4 @@ tool (
 	golang.org/x/mobile/cmd/gobind
 )
 
-replace github.com/gcash/neutrino => github.com/CyberAshven/neutrino v0.0.0-20261230073631-6e83676d5f5f
+replace github.com/gcash/neutrino => github.com/CyberAshven/neutrino v0.0.0-20261230225707-8c01bb8ba4af
