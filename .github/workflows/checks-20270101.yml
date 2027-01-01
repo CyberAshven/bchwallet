@@ -1,0 +1,42 @@
+name: checks 20270101
+on:
+  push:
+    branches: ['ci/20270101']
+permissions:
+  contents: read
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: new wallet test race, args: "-count=3 -run TestNewAddressesAskForNoMempool ./wallet"}
+          - {name: chain race, args: "-count=1 ./chain"}
+          - {name: bcmr race, args: "-count=1 ./bcmr"}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - run: |
+          set -o pipefail
+          test -z "$(gofmt -l bcmr boot chain wallet | tee /dev/stderr)"
+          go test -v -race -tags rpctest ${{ matrix.args }} > ../out.log 2>&1 || { grep -E '^ *--- FAIL|panic|DATA RACE' ../out.log; tail -100 ../out.log; exit 1; }
+          echo "pass=$(grep -c '^--- PASS' ../out.log) fail=$(grep -c '^--- FAIL' ../out.log) skip=$(grep -c '^--- SKIP' ../out.log) races=$(grep -c 'WARNING: DATA RACE' ../out.log) packages=$(grep -c '^ok' ../out.log)"
+  put-back:
+    name: old request put back
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - run: |
+          cp ci/old-neutrino.go.txt chain/neutrino.go
+          go vet ./chain
+          if go test -v -tags rpctest -count=1 -run TestNewAddressesAskForNoMempool ./wallet > ../out.log 2>&1; then echo "SURVIVED"; exit 1; fi
+          grep -E 'neutrino_mempool_test.go|^--- ' ../out.log
